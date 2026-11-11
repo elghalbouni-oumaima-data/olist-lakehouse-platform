@@ -229,3 +229,20 @@ transform/target/
 transform/dbt_packages/
 transform/logs/
 .DS_Store
+
+# Identifiants et secrets
+.env
+.env.*
+!.env.example
+
+# Données locales
+data/
+*.duckdb
+*.duckdb.wal
+
+# Fichiers temporaires Python
+__pycache__/
+*.pyc
+
+# Fichiers temporaires Jupyter
+.ipynb_checkpoints/

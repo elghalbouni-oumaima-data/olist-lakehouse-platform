@@ -1,0 +1,208 @@
+
+name: olist-lakehouse
+
+# Configuration commune aux services Airflow
+x-airflow-common: &airflow-common
+  build:
+    context: ..
+    dockerfile: infra/airflow/Dockerfile
+  image: olist-airflow:local
+  env_file:
+    - ../.env
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/logs/simple_auth_passwords.json
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?Set AIRFLOW_SECRET_KEY}
+    MINIO_ENDPOINT: minio:9000
+    MINIO_SECURE: 'false'
+    DUCKDB_PATH: /opt/project/data/warehouse/olist.duckdb
+  volumes:
+    - ../orchestration/dags:/opt/airflow/dags
+    - airflow_logs:/opt/airflow/logs
+    - ../ingestion:/opt/project/ingestion
+    - ../serving:/opt/project/serving
+    - ../transform:/opt/project/transform
+    - ../data/warehouse:/opt/project/data/warehouse
+  networks:
+    - dataops
+  depends_on:
+    postgres:
+      condition: service_healthy
+    minio-init:
+      condition: service_completed_successfully
+
+services:
+
+  # 1. Stockage Data Lakehouse
+  minio:
+    build:
+      context: ..
+      dockerfile: infra/minio/Dockerfile
+    image: olist-minio:local
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio_official_data:/data
+    networks:
+      - dataops
+    restart: unless-stopped
+
+  # 2. Création automatique du bucket
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-11-09T00-00-00Z
+    depends_on:
+      - minio
+    entrypoint: /bin/sh
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
+    command:
+      - -c
+      - |
+        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do
+          echo 'MinIO indisponible, nouvelle tentative...'; sleep 3;
+        done
+        mc mb --ignore-existing local/lakehouse
+    networks:
+      - dataops
+    restart: 'no'
+
+  # 3. Jupyter pour exploration et Delta Lake
+  jupyter:
+    build:
+      context: ..
+      dockerfile: infra/jupyter/Dockerfile
+    image: olist-jupyter:local
+    env_file:
+      - ../.env
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_SECURE: 'false'
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?Set JUPYTER_TOKEN}
+      DUCKDB_PATH: /workspace/data/warehouse/olist.duckdb
+    command:
+      - /bin/sh
+      - -c
+      - 'exec jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --ServerApp.token="$$JUPYTER_TOKEN"'
+    ports:
+      - '127.0.0.1:8888:8888'
+    volumes:
+      - ../notebooks:/workspace/notebooks
+      - ../ingestion:/workspace/ingestion
+      - ../data:/workspace/data
+    working_dir: /workspace
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    networks:
+      - dataops
+    restart: unless-stopped
+
+  # 4. Transformations dbt + DuckDB
+  dbt:
+    build:
+      context: ..
+      dockerfile: infra/dbt/Dockerfile
+    image: olist-dbt:local
+    env_file:
+      - ../.env
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_SECURE: 'false'
+      DUCKDB_PATH: /app/data/warehouse/olist.duckdb
+    working_dir: /app/transform
+    command: ['sleep', 'infinity']
+    volumes:
+      - ../transform:/app/transform
+      - ../data/warehouse:/app/data/warehouse
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    networks:
+      - dataops
+    restart: unless-stopped
+
+  # 5. PostgreSQL interne pour Airflow
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U airflow -d airflow']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dataops
+    restart: unless-stopped
+
+  # 6. Initialisation de la base Airflow
+  airflow-init:
+    <<: *airflow-common
+    command: ['airflow', 'db', 'migrate']
+    restart: 'no'
+
+  # 7. Interface Airflow
+  airflow-api-server:
+    <<: *airflow-common
+    command: ['airflow', 'api-server']
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # 8. Planification des workflows
+  airflow-scheduler:
+    <<: *airflow-common
+    command: ['airflow', 'scheduler']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # 9. Chargement des DAGs
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: ['airflow', 'dag-processor']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+# Réseau partagé
+networks:
+  dataops:
+    driver: bridge
+
+# Volumes persistants
+volumes:
+  minio_data:
+  postgres_data:
+  airflow_logs:
+  minio_official_data:
