@@ -95,3 +95,5 @@ Using Delta Lake on top of object storage provides ACID transactions, schema enf
 - `main` is protected: changes go through pull requests with at least one review.
 - Feature branches follow `type/short-description` (e.g. `feat/ingest-olist-csv`, `fix/airflow-retry-config`).
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`).
+
+generate airflow token: python -c "import secrets; print(secrets.token_hex(32))"
