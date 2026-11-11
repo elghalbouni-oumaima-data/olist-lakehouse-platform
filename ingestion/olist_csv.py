@@ -1,4 +1,3 @@
-
 import os
 import subprocess
 import tempfile
@@ -7,27 +6,29 @@ from pathlib import Path
 
 import boto3
 from botocore.config import Config
+import pandas as pd
+from deltalake import write_deltalake
 
 # Configuration
 DATASET = "olistbr/brazilian-ecommerce"
 BUCKET = "lakehouse"
-PREFIX = "landing/"
+PREFIX = "raw/" # Changed from landing/ to raw/
 
-EXPECTED_FILES = {
-    "olist_customers_dataset.csv",
-    "olist_geolocation_dataset.csv",
-    "olist_order_items_dataset.csv",
-    "olist_order_payments_dataset.csv",
-    "olist_order_reviews_dataset.csv",
-    "olist_orders_dataset.csv",
-    "olist_products_dataset.csv",
-    "olist_sellers_dataset.csv",
-    "product_category_name_translation.csv",
+# Map CSV files to clean table names for the Lakehouse
+TABLE_MAPPING = {
+    "olist_customers_dataset.csv": "customers",
+    "olist_geolocation_dataset.csv": "geolocation",
+    "olist_order_items_dataset.csv": "order_items",
+    "olist_order_payments_dataset.csv": "order_payments",
+    "olist_order_reviews_dataset.csv": "order_reviews",
+    "olist_orders_dataset.csv": "orders",
+    "olist_products_dataset.csv": "products",
+    "olist_sellers_dataset.csv": "sellers",
+    "product_category_name_translation.csv": "category_translation",
 }
 
-
 def get_minio_client():
-    """Créer une connexion à MinIO."""
+    """Créer une connexion à MinIO pour vérifier le bucket."""
     return boto3.client(
         "s3",
         endpoint_url=f"http://{os.environ['MINIO_ENDPOINT']}",
@@ -37,9 +38,8 @@ def get_minio_client():
         config=Config(signature_version="s3v4"),
     )
 
-
 def ingest_olist():
-    """Télécharger Olist et transférer les 9 CSV dans MinIO."""
+    """Télécharger Olist et transférer les 9 CSV dans MinIO en format Delta."""
 
     s3 = get_minio_client()
 
@@ -47,25 +47,27 @@ def ingest_olist():
     s3.head_bucket(Bucket=BUCKET)
     print("Connexion MinIO réussie.")
 
+    # Configuration de connexion pour delta-rs
+    storage_options = {
+        "AWS_ACCESS_KEY_ID": os.environ["MINIO_ROOT_USER"],
+        "AWS_SECRET_ACCESS_KEY": os.environ["MINIO_ROOT_PASSWORD"],
+        "AWS_ENDPOINT_URL": f"http://{os.environ['MINIO_ENDPOINT']}",
+        "AWS_ALLOW_HTTP": "true",
+        "AWS_S3_ALLOW_UNSAFE_RENAME": "true" # Requis pour écrire sur MinIO
+    }
+
     # Dossier temporaire supprimé après l'ingestion
     with tempfile.TemporaryDirectory() as tmp:
         print("Téléchargement du dataset depuis Kaggle...")
 
         subprocess.run(
-            [
-                "kaggle", "datasets", "download",
-                "-d", DATASET,
-                "-p", tmp,
-            ],
+            ["kaggle", "datasets", "download", "-d", DATASET, "-p", tmp],
             check=True,
         )
 
         archives = list(Path(tmp).glob("*.zip"))
-
         if len(archives) != 1:
-            raise RuntimeError(
-                "Archive Kaggle introuvable ou ambiguë."
-            )
+            raise RuntimeError("Archive Kaggle introuvable ou ambiguë.")
 
         with zipfile.ZipFile(archives[0]) as archive:
             csv_files = {
@@ -74,33 +76,38 @@ def ingest_olist():
                 if name.lower().endswith(".csv")
             }
 
-            # Vérifier les 9 fichiers attendus
-            if set(csv_files) != EXPECTED_FILES:
-                missing = EXPECTED_FILES - set(csv_files)
-                extra = set(csv_files) - EXPECTED_FILES
+            # Vérifier les fichiers attendus
+            if set(csv_files) != set(TABLE_MAPPING.keys()):
+                missing = set(TABLE_MAPPING.keys()) - set(csv_files)
+                raise ValueError(f"Fichiers manquants : {missing}")
 
-                raise ValueError(
-                    f"Fichiers manquants : {missing}\n"
-                    f"Fichiers supplémentaires : {extra}"
+            print("Les 9 fichiers CSV sont présents. Début de la conversion Delta...")
+
+            # Extraction et conversion en Delta Lake
+            for filename, table_name in TABLE_MAPPING.items():
+                print(f"Traitement de {filename} -> Table Delta: {table_name}...")
+                
+                # 1. Extraire le CSV vers le dossier temporaire
+                archive.extract(csv_files[filename], tmp)
+                csv_path = Path(tmp) / csv_files[filename]
+
+                # 2. Lire le CSV avec Pandas (dtype=str pour éviter les erreurs de typage)
+                df = pd.read_csv(csv_path, dtype=str)
+
+                # 3. Définir l'emplacement de la table Delta dans MinIO
+                # Ex: s3://lakehouse/raw/orders
+                delta_table_path = f"s3://{BUCKET}/{PREFIX}{table_name}"
+
+                # 4. Écrire en tant que table Delta
+                write_deltalake(
+                    delta_table_path,
+                    df,
+                    mode="overwrite",
+                    storage_options=storage_options
                 )
+                print(f"✅ Table Delta créée : {delta_table_path}")
 
-            print("Les 9 fichiers CSV sont présents.")
-
-            # Transfert des fichiers vers MinIO
-            for filename in sorted(EXPECTED_FILES):
-                object_key = f"{PREFIX}{filename}"
-
-                with archive.open(csv_files[filename]) as source:
-                    s3.upload_fileobj(
-                        source,
-                        BUCKET,
-                        object_key,
-                    )
-
-                print(f"Transféré : {object_key}")
-
-    print("Ingestion terminée : 9 fichiers dans MinIO.")
-
+    print("Ingestion terminée : Data Lakehouse prêt pour DuckDB !")
 
 if __name__ == "__main__":
     ingest_olist()
