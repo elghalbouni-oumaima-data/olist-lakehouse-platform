@@ -1,0 +1,26 @@
+
+olist_lakehouse:
+  target: dev
+
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH') }}"
+      schema: main
+      threads: 4
+
+      # Extensions nécessaires pour lire Delta Lake
+      extensions:
+        - httpfs
+        - delta
+
+      # Connexion à MinIO (S3 compatible)
+      secrets:
+        - type: s3
+          provider: config
+          key_id: "{{ env_var('MINIO_ROOT_USER') }}"
+          secret: "{{ env_var('MINIO_ROOT_PASSWORD') }}"
+          region: us-east-1
+          endpoint: "{{ env_var('MINIO_ENDPOINT') }}"
+          url_style: path
+          use_ssl: false

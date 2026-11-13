@@ -246,3 +246,4 @@ __pycache__/
 
 # Fichiers temporaires Jupyter
 .ipynb_checkpoints/
+.Trash-*/
