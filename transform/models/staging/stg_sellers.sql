@@ -16,18 +16,18 @@ cleaned_and_casted AS (
         COALESCE(s.seller_city, 'unknown') AS city,
         
         -- Keep the original state code (e.g., 'SP')
-        COALESCE(s.seller_state, 'unknown') AS state_code,
+        COALESCE((s.seller_state), 'unknown') AS state_code,
         
         -- Cast zip code to VARCHAR to preserve leading zeros (e.g., '01001')
         CAST(s.seller_zip_code_prefix AS VARCHAR) AS zip_code_prefix,
         
         -- Get the full state name from the seed. 
         -- Fallback to 'unknown' if the code is not found in the seed.
-        COALESCE(st.nome, 'unknown') AS state_name
+        COALESCE(TRIM(st.nome), 'unknown') AS state_name
         
     FROM raw_sellers s
     LEFT JOIN states st
-        ON s.seller_state = st.nome 
+        ON TRIM(s.seller_state) = TRIM(st.SIGLA) 
 )
 
 SELECT * FROM cleaned_and_casted
