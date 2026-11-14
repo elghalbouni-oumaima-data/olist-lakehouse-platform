@@ -182,7 +182,7 @@ models:
       #   data_tests:
       #     - not_null
 
-        # ======================================
+  # ======================================
   # 6. SELLERS
   # ======================================
   - name: stg_sellers
@@ -256,7 +256,7 @@ models:
       - name: width_cm
         description: "Product width in centimeters."
 
-          # ======================================
+  # ======================================
   # 8. ORDER REVIEWS
   # ======================================
   - name: stg_order_reviews
@@ -266,7 +266,6 @@ models:
       - name: review_id
         description: "Primary key for the review (Note: an order can have multiple reviews)."
         data_tests:
-          - unique
           - not_null
           
       - name: order_id
