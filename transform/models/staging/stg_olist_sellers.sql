@@ -23,12 +23,11 @@ cleaned_and_casted AS (
         
         -- Get the full state name from the seed. 
         -- Fallback to 'unknown' if the code is not found in the seed.
-        COALESCE(st.state_name, 'unknown') AS state_name
+        COALESCE(st.nome, 'unknown') AS state_name
         
     FROM raw_sellers s
     LEFT JOIN states st
-        -- Make sure 'state_code' matches the exact column name in your CSV!
-        ON s.seller_state = st.state_code 
+        ON s.seller_state = st.nome 
 )
 
 SELECT * FROM cleaned_and_casted
