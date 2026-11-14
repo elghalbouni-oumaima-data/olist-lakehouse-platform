@@ -14,7 +14,7 @@ renamed_and_casted AS (
         CAST(product_name_lenght AS INTEGER) AS name_length,
         CAST(product_description_lenght AS INTEGER) AS description_length,
         
-        -- Cast to integer (handling the float issue you found)
+        -- Cast to integer (handling the float issue )
         CAST(product_photos_qty AS INTEGER) AS photo_count,
         
         -- Cast dimensions and weight

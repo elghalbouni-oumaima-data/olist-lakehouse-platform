@@ -1,4 +1,3 @@
-
 version: 2
 
 models:
@@ -7,7 +6,7 @@ models:
   # 1. CUSTOMERS
   # ======================================
   - name: stg_customers
-    description: "Clients Olist standardisés."
+    description: "Standardized Olist customers."
 
     columns:
       - name: customer_id
@@ -39,7 +38,7 @@ models:
   # 2. GEOLOCATION
   # ======================================
   - name: stg_geolocation
-    description: "Données géographiques nettoyées."
+    description: "Cleaned geolocation data."
 
     columns:
       - name: geolocation_zip_code_prefix
@@ -70,7 +69,7 @@ models:
   # 3. ORDER ITEMS
   # ======================================
   - name: stg_order_items
-    description: "Articles des commandes Olist."
+    description: "Olist order items."
 
     columns:
       - name: order_id
@@ -105,7 +104,7 @@ models:
   # 4. ORDER PAYMENTS
   # ======================================
   - name: stg_order_payments
-    description: "Paiements Olist standardisés."
+    description: "Standardized Olist payments."
 
     columns:
       - name: order_id
@@ -129,7 +128,7 @@ models:
           - not_null
 
       - name: has_quality_issue
-        description: "Indique une anomalie potentielle."
+        description: "Indicates a potential anomaly."
         data_tests:
           - not_null
 
@@ -140,3 +139,119 @@ models:
       - name: _source_file
         data_tests:
           - not_null
+
+  # ======================================
+  # 5. ORDERS
+  # ======================================
+  - name: stg_orders
+    description: "Standardized Olist orders with timestamp casting."
+
+    columns:
+      - name: order_id
+        description: "Primary key of the order."
+        data_tests:
+          - unique
+          - not_null
+          
+      - name: customer_id
+        description: "Foreign key to the customers table."
+        data_tests:
+          - not_null
+          
+      - name: order_status
+        description: "Current status of the order."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['delivered', 'shipped', 'canceled', 'unavailable', 'invoiced', 'processing', 'created', 'approved', 'unknown']
+              
+      - name: order_purchase_timestamp
+        description: "Purchase date and time (always present)."
+        data_tests:
+          - not_null # Every order must have a purchase date
+          
+      - name: order_delivered_customer_date
+        description: "Delivery date. NULL if the order is not yet delivered or canceled."
+        # it is normal to have NULLs for orders in transit.
+        
+      # - name: _ingested_at
+      #   data_tests:
+      #     - not_null
+
+      # - name: _source_file
+      #   data_tests:
+      #     - not_null
+
+        # ======================================
+  # 6. SELLERS
+  # ======================================
+  - name: stg_sellers
+    description: "Standardized Olist sellers with state names resolved via seed."
+
+    columns:
+      - name: seller_id
+        description: "Primary key of the seller."
+        data_tests:
+          - unique
+          - not_null
+          
+      - name: zip_code_prefix
+        description: "Seller zip code prefix (stored as VARCHAR to preserve leading zeros)."
+        data_tests:
+          - not_null
+          
+      - name: city
+        description: "Seller city."
+        data_tests:
+          - not_null # Handled via COALESCE in the SQL
+          
+      - name: state_code
+        description: "2-letter Brazilian state code (e.g., SP)."
+        data_tests:
+          - not_null # Handled via COALESCE in the SQL
+          
+      - name: state_name
+        description: "Full Brazilian state name resolved from the seed file."
+        data_tests:
+          - not_null # Handled via COALESCE in the SQL
+
+  # ======================================
+  # 7. PRODUCTS
+  # ======================================
+  - name: stg_products
+    description: "Staged products data, casted and renamed."
+
+    columns:
+      - name: product_id
+        description: "Primary key for the product."
+        data_tests:
+          - unique
+          - not_null
+          
+      - name: category_name
+        description: "Product category (defaults to 'unknown' if missing)."
+        data_tests:
+          - not_null # Handled via COALESCE in the SQL
+          
+      - name: name_length
+        description: "Length of the product name (fixed typo from source)."
+        
+      - name: description_length
+        description: "Length of the product description (fixed typo from source)."
+        
+      - name: photo_count
+        description: "Number of photos associated with the product."
+        data_tests:
+          - not_null
+          
+      - name: weight_g
+        description: "Product weight in grams."
+        
+      - name: length_cm
+        description: "Product length in centimeters."
+        
+      - name: height_cm
+        description: "Product height in centimeters."
+        
+      - name: width_cm
+        description: "Product width in centimeters."
