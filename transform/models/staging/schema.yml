@@ -255,3 +255,36 @@ models:
         
       - name: width_cm
         description: "Product width in centimeters."
+
+          # ======================================
+  # 8. ORDER REVIEWS
+  # ======================================
+  - name: stg_order_reviews
+    description: "Standardized Olist order reviews with casted scores and timestamps."
+
+    columns:
+      - name: review_id
+        description: "Primary key for the review (Note: an order can have multiple reviews)."
+        data_tests:
+          - unique
+          - not_null
+          
+      - name: order_id
+        description: "Foreign key to the orders table."
+        data_tests:
+          - not_null
+          
+      - name: score
+        description: "Review score from 1 to 5."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+              
+      - name: creation_date
+        description: "Date the review was created."
+        data_tests:
+          - not_null
+          
+      - name: answer_timestamp
+        description: "Timestamp when the review was answered or updated."
