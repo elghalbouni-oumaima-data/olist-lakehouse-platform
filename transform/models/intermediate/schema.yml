@@ -33,4 +33,21 @@ models:
         data_tests:
           - not_null
           - accepted_values:
-              values: ['Southeast', 'South', 'Northeast', 'Central-West', 'North', 'Unknown']
+              values: ['Southeast', 'South', 'Northeast', 'Central-West', 'North', 'unknown']
+
+  - name: int_products
+    description: "Products enriched with English translations, volume calculations, and long-tail grouping."
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+          
+      - name: category_grouped
+        description: "Top 15 categories by volume, with the rest grouped as 'Other / Niche'."
+        data_tests:
+          - not_null
+          
+      - name: volume_cm3
+        description: "Calculated volume of the product (Length * Height * Width)."
+        # Note: We don't test for not_null here because some products have missing dimensions
