@@ -1,0 +1,22 @@
+WITH reviews AS (
+    SELECT * FROM {{ ref('stg_order_reviews') }}
+)
+
+SELECT
+    order_id,
+    
+    -- How many reviews did this order receive?
+    COUNT(review_id) AS total_reviews,
+    
+    -- What was the latest score they gave? (We use QUALIFY or MAX for this)
+    -- For simplicity, we take the average and the latest score.
+    ROUND(AVG(score), 2) AS average_review_score,
+    
+    -- Get the score of the most recent review (using the answer_timestamp)
+    ARG_MAX(score, answer_timestamp) AS latest_review_score,
+    
+    MAX(creation_date) AS last_review_date
+    MIN(review_score) AS lowest_score,
+
+FROM reviews
+GROUP BY order_id
