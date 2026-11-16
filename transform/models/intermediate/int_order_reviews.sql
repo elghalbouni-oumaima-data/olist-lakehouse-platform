@@ -15,8 +15,8 @@ SELECT
     -- Get the score of the most recent review (using the answer_timestamp)
     ARG_MAX(score, answer_timestamp) AS latest_review_score,
     
+    MIN(score) AS lowest_score,
     MAX(creation_date) AS last_review_date
-    MIN(review_score) AS lowest_score,
 
 FROM reviews
 GROUP BY order_id

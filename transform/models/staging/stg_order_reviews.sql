@@ -9,8 +9,8 @@ cleaned_and_casted AS (
         order_id,
         
         -- Keep the text columns for sentiment analysis/NLP later
-        review_comment_title,
-        review_comment_message,
+        review_comment_title AS comment_title,
+        review_comment_message AS comment_message,
         
         -- Cast to INTEGER for calculations (e.g., average score)
         CAST(review_score AS INTEGER) AS score,

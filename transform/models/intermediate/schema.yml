@@ -20,4 +20,17 @@ models:
           - unique
           - not_null
           
-  
+  - name: int_sellers
+    description: "Sellers enriched with regional groupings for BI aggregation."
+    columns:
+      - name: seller_id
+        data_tests:
+          - unique
+          - not_null
+          
+      - name: state_region
+        description: "Brazilian geographic region (e.g., Southeast, South)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Southeast', 'South', 'Northeast', 'Central-West', 'North', 'Unknown']
