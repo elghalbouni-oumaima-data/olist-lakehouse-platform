@@ -8,35 +8,66 @@ SELECT
     order_status,
     order_purchase_timestamp,
     
-    -- 1. Calculate Actual Delivery Time (in days)
-    -- We use DATE_DIFF which works in DuckDB/Postgres. 
-    -- It will return NULL if the delivery date is NULL (which is correct).
+    -- ==========================================
+    -- 1. DATE CALCULATIONS (Safeguarded against NULLs)
+    -- ==========================================
+    -- DATE_DIFF automatically returns NULL if one of the dates is NULL.
     DATE_DIFF('day', order_purchase_timestamp, order_delivered_customer_date) AS actual_delivery_days,
-    
-    -- 2. Calculate the Estimated Delivery Time (in days)
     DATE_DIFF('day', order_purchase_timestamp, order_estimated_delivery_date) AS estimated_delivery_days,
     
-    -- 3. Calculate Delay (Positive = Late, Negative = Early)
+    -- Delay calculation (Positive = Late, Negative = Early)
     DATE_DIFF('day', order_estimated_delivery_date, order_delivered_customer_date) AS delivery_delay_days,
 
-     -- 4. Create a boolean flag for Late Deliveries
+    -- Late delivery flag (Explicitly handle NULLs so it doesn't break BI tools)
     CASE 
-        WHEN order_delivered_customer_date > order_estimated_delivery_date THEN TRUE 
+        WHEN order_delivered_customer_date IS NOT NULL 
+         AND order_estimated_delivery_date IS NOT NULL 
+         AND order_delivered_customer_date > order_estimated_delivery_date THEN TRUE 
         ELSE FALSE 
     END AS is_late_delivery,
 
-    -- 5. Extract the Order Month/Year for partitioning/BI
+    -- ==========================================
+    -- 2. DATE PART EXTRACTIONS
+    -- ==========================================
     DATE_TRUNC('month', order_purchase_timestamp) AS order_month,
     DATE_TRUNC('year', order_purchase_timestamp) AS order_year,
 
-    -- 6. Flag for successful revenue-generating orders
+    -- ==========================================
+    -- 3. STATUS FLAGS (For easy filtering in BI)
+    -- ==========================================
     CASE WHEN order_status = 'delivered' THEN TRUE ELSE FALSE END AS is_delivered,
-    
-    -- 7. Flag for lost revenue/failed orders
     CASE WHEN order_status IN ('canceled', 'unavailable') THEN TRUE ELSE FALSE END AS is_failed,
-    
-    -- 8. Flag for in-flight orders
-    CASE WHEN order_status IN ('created', 'approved', 'invoiced', 'processing', 'shipped') THEN TRUE ELSE FALSE END AS is_in_transit
-   
+    CASE WHEN order_status IN ('created', 'approved', 'invoiced', 'processing', 'shipped') THEN TRUE ELSE FALSE END AS is_in_transit,
+
+    -- ==========================================
+    -- 4. 🚨 DATA QUALITY / ANOMALY FLAGS (Based on EDA)
+    -- ==========================================
+    -- Flag 1: Delivered but missing delivery date (The logical contradiction)
+    CASE 
+        WHEN order_status = 'delivered' AND order_delivered_customer_date IS NULL THEN TRUE 
+        ELSE FALSE 
+    END AS is_delivered_without_date,
+
+    -- Flag 2: Delivered but missing carrier handover date
+    CASE 
+        WHEN order_status = 'delivered' AND order_delivered_carrier_date IS NULL THEN TRUE 
+        ELSE FALSE 
+    END AS is_delivered_without_carrier,
+
+    -- Flag 3: Delivered but payment was never approved
+    CASE 
+        WHEN order_status = 'delivered' AND order_approved_at IS NULL THEN TRUE 
+        ELSE FALSE 
+    END AS is_delivered_without_approval,
+
+    -- Flag 4: Overall "Has Quality Issue" flag
+    -- If any of the above are true, this is a dirty record.
+    CASE 
+        WHEN (order_status = 'delivered' AND order_delivered_customer_date IS NULL) OR
+             (order_status = 'delivered' AND order_delivered_carrier_date IS NULL) OR
+             (order_status = 'delivered' AND order_approved_at IS NULL) 
+        THEN TRUE 
+        ELSE FALSE 
+    END AS has_delivery_anomaly
 
 FROM orders

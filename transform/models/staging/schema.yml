@@ -287,3 +287,21 @@ models:
           
       - name: answer_timestamp
         description: "Timestamp when the review was answered or updated."
+
+  # ======================================
+  # 9. CATEGORY TRANSLATION
+  # ======================================
+  - name: stg_category_translation
+    description: "Lookup table translating Portuguese product categories to English."
+
+    columns:
+      - name: product_category_name
+        description: "Category name in Portuguese (Primary Key for this lookup table)."
+        data_tests:
+          - unique
+          - not_null
+          
+      - name: product_category_name_english
+        description: "Category name translated to English."
+        data_tests:
+          - not_null

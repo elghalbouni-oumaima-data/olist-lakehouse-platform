@@ -119,6 +119,8 @@ services:
       MINIO_SECURE: 'false'
       DUCKDB_PATH: /app/data/warehouse/olist.duckdb
     working_dir: /app/transform
+    ports:
+      - '127.0.0.1:8081:8081'
     command: ['sleep', 'infinity']
     volumes:
       - ../transform:/app/transform
