@@ -3,8 +3,7 @@ WITH reviews AS (
 )
 
 SELECT
-    order_id,
-    
+    order_id,    
     -- How many reviews did this order receive?
     COUNT(review_id) AS total_reviews,
     
@@ -18,6 +17,14 @@ SELECT
     MIN(score) AS lowest_score,
     MAX(score) AS highest_score,
     MAX(creation_date) AS last_review_date
+    ARG_MAX(review_id, answer_timestamp) AS latest_review_id,
+    -- Create a sentiment category for Power BI
+    -- CASE 
+    --     WHEN score >= 4 THEN 'Positive'
+    --     WHEN score = 3 THEN 'Neutral'
+    --     WHEN score <= 2 THEN 'Negative'
+    --     ELSE 'Unknown'
+    -- END AS sentiment
 
 FROM reviews
 GROUP BY order_id

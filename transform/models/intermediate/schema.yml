@@ -23,6 +23,10 @@ models:
         data_tests:
           - unique
           - not_null
+      - name: latest_review_id
+        data_tests:
+          - unique
+          - not_null
           
   - name: int_sellers
     description: "Sellers enriched with regional groupings for BI aggregation."
