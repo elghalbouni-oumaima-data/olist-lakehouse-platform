@@ -22,7 +22,7 @@ enriched_products AS (
                 'baby', 'perfumery', 'stationery', 'fashion_bags_accessories', 
                 'cool_stuff'
             ) THEN t.product_category_name_english
-            ELSE 'Other / Niche'
+            ELSE 'Other'
         END AS category_grouped,
         
         -- 3. Product dimensions and weight

@@ -11,6 +11,10 @@ models:
       - name: is_late_delivery
         data_tests:
           - not_null
+      - name: has_delivery_anomaly
+        description: "True if the order is marked delivered but is missing a critical lifecycle timestamp."
+        data_tests:
+          - not_null
 
   - name: int_order_reviews
     description: "One row per order, aggregating multiple reviews into a single record."

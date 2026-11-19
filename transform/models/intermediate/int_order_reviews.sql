@@ -16,6 +16,7 @@ SELECT
     ARG_MAX(score, answer_timestamp) AS latest_review_score,
     
     MIN(score) AS lowest_score,
+    MAX(score) AS highest_score,
     MAX(creation_date) AS last_review_date
 
 FROM reviews
