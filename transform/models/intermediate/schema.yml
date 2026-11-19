@@ -1,6 +1,15 @@
 version: 2
 
 models:
+  - name: int_order_items_aggregated
+    description: "Montants et articles agrégés par commande."
+    columns:
+      - name: order_id
+        data_tests:
+PS C:\Users\HYPER\Desktop\olist-lakehouse-platform\olist-lakehouse-platform-1> git --no-pager show origin/salma-intermediate:transform/models/intermediate/schema.yml
+version: 2
+
+models:
   - name: int_orders
     description: "Enriched orders with calculated delivery times and SLA flags."
     columns:
@@ -59,3 +68,39 @@ models:
       - name: volume_cm3
         description: "Calculated volume of the product (Length * Height * Width)."
         # Note: We don't test for not_null here because some products have missing dimensions
+        
+  - name: int_order_items_aggregated
+    description: "Montants et articles agrégés par commande."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: total_order_amount
+        data_tests:
+          - not_null
+
+  - name: int_order_payments_aggregated
+    description: "Paiements agrégés par commande."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: total_payment_amount
+        data_tests:
+          - not_null
+
+  - name: int_geolocation_by_zip
+    description: "Localisation agrégée par préfixe postal."
+    columns:
+      - name: geolocation_zip_code_prefix
+        data_tests:
+          - unique
+          - not_null
+      - name: latitude
+        data_tests:
+          - not_null
+      - name: longitude
+        data_tests:
+          - not_null
