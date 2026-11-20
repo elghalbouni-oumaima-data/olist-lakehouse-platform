@@ -1,6 +1,6 @@
 WITH raw_order_reviews AS (
     -- Read directly from the Delta table in MinIO
-    SELECT * FROM delta_scan('s3://lakehouse/raw/order_reviews')
+    SELECT * FROM delta_scan('s3://lakehouse/bronze/order_reviews')
 ),
 
 cleaned_and_casted AS (

@@ -1,6 +1,6 @@
 WITH raw_products AS (
     -- Read directly from the Delta table in MinIO!
-    SELECT * FROM delta_scan('s3://lakehouse/raw/products')
+    SELECT * FROM delta_scan('s3://lakehouse/bronze/products')
 ),
 
 renamed_and_casted AS (
