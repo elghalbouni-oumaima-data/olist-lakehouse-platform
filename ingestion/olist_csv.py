@@ -12,7 +12,7 @@ from deltalake import write_deltalake
 # Configuration
 DATASET = "olistbr/brazilian-ecommerce"
 BUCKET = "lakehouse"
-PREFIX = "raw/" # Changed from landing/ to raw/
+PREFIX = "bronze/"
 
 # Map CSV files to clean table names for the Lakehouse
 TABLE_MAPPING = {

@@ -1,6 +1,6 @@
 WITH raw_translation AS (
     -- Read directly from the Delta table in MinIO
-    SELECT * FROM delta_scan('s3://lakehouse/raw/category_translation')
+    SELECT * FROM delta_scan('s3://lakehouse/bronze/category_translation')
 ),
 
 cleaned_and_casted AS (

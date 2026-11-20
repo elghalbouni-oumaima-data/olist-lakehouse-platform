@@ -1,6 +1,6 @@
 WITH raw_sellers AS (
     -- Read directly from the Delta table in MinIO
-    SELECT * FROM delta_scan('s3://lakehouse/raw/sellers')
+    SELECT * FROM delta_scan('s3://lakehouse/bronze/sellers')
 ),
 
 states AS (
