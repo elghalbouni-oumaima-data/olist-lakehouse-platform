@@ -25,4 +25,4 @@ SELECT
     is_in_transit,
     has_delivery_anomaly
 
-FROM {{ ref('int_orders_enriched') }}
+FROM {{ ref('int_orders') }}

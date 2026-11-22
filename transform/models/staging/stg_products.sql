@@ -21,7 +21,9 @@ renamed_and_casted AS (
         CAST(product_weight_g AS INTEGER) AS weight_g,
         CAST(product_length_cm AS INTEGER) AS length_cm,
         CAST(product_height_cm AS INTEGER) AS height_cm,
-        CAST(product_width_cm AS INTEGER) AS width_cm
+        CAST(product_width_cm AS INTEGER) AS width_cm,
+        _ingested_at,
+        _source_file
 
     FROM raw_products
 )

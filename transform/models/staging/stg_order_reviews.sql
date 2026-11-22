@@ -17,7 +17,9 @@ cleaned_and_casted AS (
         
         -- Cast to TIMESTAMP to calculate response times later
         CAST(review_creation_date AS TIMESTAMP) AS creation_date,
-        CAST(review_answer_timestamp AS TIMESTAMP) AS answer_timestamp
+        CAST(review_answer_timestamp AS TIMESTAMP) AS answer_timestamp,
+        _ingested_at,
+        _source_file
         
     FROM raw_order_reviews
 )
