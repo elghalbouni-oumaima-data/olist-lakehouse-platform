@@ -10,6 +10,10 @@ TABLE_MAPPING = {
     "order_items_aggregated": "int_order_items_aggregated",
     "order_payments_aggregated": "int_order_payments_aggregated",
     "geolocation_by_zip": "int_geolocation_by_zip",
+    "order_reviews": "int_order_reviews",
+    "orders": "int_orders",
+    "products": "int_products",
+    "sellers": "int_sellers",
 }
 
 BUCKET = "lakehouse"
@@ -123,16 +127,10 @@ def publish(table_name):
 
 if __name__ == "__main__":
 
-    parser = argparse.ArgumentParser(
-        description="Publication des modèles Intermediate dans MinIO Silver"
-    )
-
-    parser.add_argument(
-        "--table",
-        choices=list(TABLE_MAPPING.keys()),
-        required=True
-    )
-
-    args = parser.parse_args()
-
-    publish(args.table)
+    print("🚀 Lancement de la publication Silver pour tous les modèles...")
+    
+    # On boucle sur toutes les tables définies dans le dictionnaire
+    for table_key in TABLE_MAPPING.keys():
+        publish(table_key)
+        
+    print("\n🎉 Toutes les tables ont été publiées avec succès dans MinIO !")

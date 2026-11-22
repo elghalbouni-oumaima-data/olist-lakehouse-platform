@@ -16,7 +16,9 @@ cleaned_and_casted AS (
         CAST(order_approved_at AS TIMESTAMP) AS order_approved_at,
         CAST(order_delivered_carrier_date AS TIMESTAMP) AS order_delivered_carrier_date,
         CAST(order_delivered_customer_date AS TIMESTAMP) AS order_delivered_customer_date,
-        CAST(order_estimated_delivery_date AS TIMESTAMP) AS order_estimated_delivery_date
+        CAST(order_estimated_delivery_date AS TIMESTAMP) AS order_estimated_delivery_date,
+        _ingested_at,
+        _source_file
         
     FROM raw_orders
 )
