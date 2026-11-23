@@ -1,11 +1,32 @@
+"""
+Silver Layer Publisher (Intermediate)
+
+Description:
+    This script reads the enriched and aggregated intermediate models from the 
+    local DuckDB database (built by dbt) and publishes them to the MinIO Data Lake 
+    as ACID-compliant Delta Tables in the Silver layer.
+
+    Unlike the staging publisher, this script does not enforce a hardcoded row count.
+    Instead, it dynamically checks that the models are not empty before writing. 
+    It also performs a post-write verification to ensure the Delta table was 
+    written successfully without data loss.
+
+How to run:
+    1. Ensure you are inside the dbt Docker container:
+       $ docker exec -it olist-lakehouse-dbt-1 bash
+    
+    2. Navigate to the scripts directory (if not already there):
+       $ cd /app/transform/scripts
+    
+    3. Execute the script:
+       $ python publish_intermediate.py
+"""
 
 import os
-import argparse
-
 import duckdb
 from deltalake import write_deltalake, DeltaTable
 
-# Les trois modèles Intermediate de Salma
+# Mapping of user-friendly names to their exact dbt model names
 TABLE_MAPPING = {
     "order_items_aggregated": "int_order_items_aggregated",
     "order_payments_aggregated": "int_order_payments_aggregated",
@@ -20,16 +41,17 @@ BUCKET = "lakehouse"
 
 
 def publish(table_name):
+    print(f"\n--- Publishing {TABLE_MAPPING[table_name]} ---")
 
-    # 1. Connexion à la base DuckDB utilisée par dbt
+    # 1. Connect to the DuckDB database used by dbt (read_only to prevent locks)
     con = duckdb.connect(os.environ["DUCKDB_PATH"], read_only=True)
 
     try:
-        # 2. Charger les extensions nécessaires
+        # 2. Load necessary extensions
         con.execute("INSTALL AND LOAD httpfs")
         con.execute("INSTALL AND LOAD delta")
 
-        # 3. Configurer l'accès à MinIO
+        # 3. Configure MinIO access
         con.execute("""
             CREATE TEMP SECRET minio_secret (
                 TYPE S3,
@@ -47,43 +69,36 @@ def publish(table_name):
             os.environ["MINIO_ENDPOINT"]
         ])
 
-        # 4. Identifier le modèle Intermediate
+        # 4. Identify the Intermediate model
         model_name = TABLE_MAPPING[table_name]
 
         matches = con.execute("""
             SELECT table_schema
             FROM information_schema.tables
             WHERE table_name = ?
-              AND table_schema NOT IN (
-                  'information_schema', 'pg_catalog'
-              )
+              AND table_schema NOT IN ('information_schema', 'pg_catalog')
         """, [model_name]).fetchall()
 
         if len(matches) != 1:
-            raise RuntimeError(
-                f"Modèle {model_name} introuvable ou ambigu : {matches}"
-            )
+            raise RuntimeError(f"Model {model_name} not found or ambiguous: {matches}")
 
         schema = matches[0][0]
         relation = f'"{schema}"."{model_name}"'
 
-        print(f"Lecture DuckDB : {relation}")
+        print(f"Reading from DuckDB: {relation}")
 
-        # 5. Lire les résultats Intermediate
-        arrow_table = con.execute(
-            f"SELECT * FROM {relation}"
-        ).to_arrow_table()
-
+        # 5. Read the Intermediate results
+        arrow_table = con.execute(f"SELECT * FROM {relation}").to_arrow_table()
         total = arrow_table.num_rows
-        print(f"Nombre de lignes à publier : {total}")
+        print(f"Rows to publish: {total}")
 
         if total == 0:
-            raise ValueError(f"La table {model_name} est vide.")
+            raise ValueError(f"Table {model_name} is empty.")
 
     finally:
         con.close()
 
-    # 6. Configurer Delta Lake pour MinIO
+    # 6. Configure Delta Lake for MinIO
     storage_options = {
         "AWS_ACCESS_KEY_ID": os.environ["MINIO_ROOT_USER"],
         "AWS_SECRET_ACCESS_KEY": os.environ["MINIO_ROOT_PASSWORD"],
@@ -93,12 +108,10 @@ def publish(table_name):
         "AWS_S3_ALLOW_UNSAFE_RENAME": "true",
     }
 
-    # 7. Définir la destination Silver
-    destination = (
-        f"s3://{BUCKET}/silver/intermediate/{table_name}"
-    )
+    # 7. Define the Silver destination
+    destination = f"s3://{BUCKET}/silver/intermediate/{table_name}"
 
-    # 8. Écrire les résultats au format Delta Lake
+    # 8. Write results in Delta Lake format
     write_deltalake(
         destination,
         arrow_table,
@@ -106,31 +119,23 @@ def publish(table_name):
         storage_options=storage_options
     )
 
-    # 9. Vérifier que la table publiée est lisible
-    delta = DeltaTable(
-        destination,
-        storage_options=storage_options
-    )
-
+    # 9. Verify the published table is readable
+    delta = DeltaTable(destination, storage_options=storage_options)
     published_rows = delta.to_pyarrow_table().num_rows
 
     if published_rows != total:
-        raise RuntimeError(
-            f"Nombre de lignes incohérent : "
-            f"{total} attendues, {published_rows} publiées."
-        )
+        raise RuntimeError(f"Inconsistent row count: {total} expected, {published_rows} published.")
 
-    print(f"Publication réussie : {destination}")
-    print(f"Lignes : {published_rows}")
-    print(f"Version Delta : {delta.version()}")
+    print(f"✅ Successfully published: {destination}")
+    print(f"Rows: {published_rows}")
+    print(f"Delta Version: {delta.version()}")
 
 
 if __name__ == "__main__":
-
-    print("🚀 Lancement de la publication Silver pour tous les modèles...")
+    print("🚀 Starting Silver publication for all models...")
     
-    # On boucle sur toutes les tables définies dans le dictionnaire
+    # Loop over all tables defined in the dictionary
     for table_key in TABLE_MAPPING.keys():
         publish(table_key)
         
-    print("\n🎉 Toutes les tables ont été publiées avec succès dans MinIO !")
+    print("\n🎉 All intermediate tables published successfully to MinIO!")

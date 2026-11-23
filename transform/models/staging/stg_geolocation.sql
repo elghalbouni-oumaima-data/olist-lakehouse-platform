@@ -50,7 +50,7 @@ deduplicated AS (
         geolocation_lat,
         geolocation_lng,
         geolocation_city,
-        geolocation_state
+        geolocation_state,
         _ingested_at,
         _source_file
     FROM cleaned
