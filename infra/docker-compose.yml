@@ -19,6 +19,10 @@ x-airflow-common: &airflow-common
     MINIO_ENDPOINT: minio:9000
     MINIO_SECURE: 'false'
     DUCKDB_PATH: /opt/project/data/warehouse/olist.duckdb
+    # AIRFLOW__METRICS__STATSD_ON: 'True'
+    # AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
+    # AIRFLOW__METRICS__STATSD_PORT: 9125
+    # AIRFLOW__METRICS__STATSD_PREFIX: airflow
   volumes:
     - ../orchestration/dags:/opt/airflow/dags
     - airflow_logs:/opt/airflow/logs
@@ -197,6 +201,50 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+
+  # StatsD Exporter (Bridge between Airflow and Prometheus)
+  # statsd-exporter:
+  #   image: prom/statsd-exporter:latest
+  #   command:
+  #     # - --statsd.mapping-config=/etc/statsd/mapping.yaml
+  #     - --statsd.listen-udp=:9125
+  #     - --web.listen-address=:9102
+  #   volumes:
+  #     # Update this if your mapping file is in monitoring/ too
+  #     - ./infra/statsd-mapping.yaml:/etc/statsd/mapping.yaml:ro
+  #   ports:
+  #     - "9102:9102"
+  #   networks:
+  #     - dataops
+
+  # Prometheus (Metrics Database)
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      # FIXED PATH HERE
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - dataops
+
+  # Grafana (Visualization)
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      # Optional: You need to create this folder if you want auto-provisioning
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - dataops
+
 # Réseau partagé
 networks:
   dataops:
@@ -208,3 +256,4 @@ volumes:
   postgres_data:
   airflow_logs:
   minio_official_data:
+  grafana_data:
