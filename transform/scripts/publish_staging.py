@@ -119,6 +119,7 @@ def publish(table_name):
         destination,
         arrow_table,
         mode="overwrite",
+        schema_mode="overwrite",
         storage_options=storage_options
     )
 
