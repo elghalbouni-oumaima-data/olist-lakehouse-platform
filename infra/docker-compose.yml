@@ -239,8 +239,7 @@ services:
       - "3000:3000"
     volumes:
       - grafana_data:/var/lib/grafana
-      # Optional: You need to create this folder if you want auto-provisioning
-      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - infra/grafana/dashboards:/etc/grafana/dashboards
     depends_on:
       - prometheus
     networks:
