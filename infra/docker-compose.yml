@@ -11,6 +11,8 @@ x-airflow-common: &airflow-common
     - ../.env
   environment: &airflow-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Set AIRFLOW_JWT_SECRET}
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
@@ -123,6 +125,17 @@ services:
       MINIO_ENDPOINT: minio:9000
       MINIO_SECURE: 'false'
       DUCKDB_PATH: /app/data/warehouse/olist.duckdb
+      BI_DB_HOST: postgres-bi
+      BI_DB_PORT: "5432"
+      BI_DB_NAME: olist_bi
+      BI_DB_USER: bi_user
+      BI_DB_PASSWORD: ${BI_DB_PASSWORD:?Set BI_DB_PASSWORD}
+      SUPABASE_DB_HOST: ${SUPABASE_DB_HOST}
+      SUPABASE_DB_PORT: ${SUPABASE_DB_PORT}
+      SUPABASE_DB_NAME: ${SUPABASE_DB_NAME}
+      SUPABASE_DB_USER: ${SUPABASE_DB_USER}
+      SUPABASE_DB_PASSWORD: ${SUPABASE_DB_PASSWORD}
+      SUPABASE_DB_SSLMODE: ${SUPABASE_DB_SSLMODE:-require}
     working_dir: /app/transform
     ports:
       - '127.0.0.1:8081:8081'
@@ -166,7 +179,7 @@ services:
     <<: *airflow-common
     command: ['airflow', 'api-server']
     ports:
-      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:8081:8080'
     depends_on:
       postgres:
         condition: service_healthy
@@ -201,6 +214,29 @@ services:
       airflow-init:
         condition: service_completed_successfully
     restart: unless-stopped
+    # PostgreSQL pour le Data Warehouse BI
+  postgres-bi:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: bi_user
+      POSTGRES_PASSWORD: ${BI_DB_PASSWORD:?Set BI_DB_PASSWORD}
+      POSTGRES_DB: olist_bi
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres_bi_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bi_user -d olist_bi"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dataops
+    restart: unless-stopped
+  
+
+  
+
 
 
   # StatsD Exporter (Bridge between Airflow and Prometheus)
@@ -257,4 +293,5 @@ volumes:
   postgres_data:
   airflow_logs:
   minio_official_data:
+  postgres_bi_data:
   grafana_data:

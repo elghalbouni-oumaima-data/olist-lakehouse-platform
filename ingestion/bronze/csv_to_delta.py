@@ -13,6 +13,20 @@ from deltalake import write_deltalake
 BUCKET = "lakehouse"
 ENDPOINT = os.environ["MINIO_ENDPOINT"]
 
+# Correspondance entre les CSV et les tables Bronze
+TABLE_MAPPING = {
+    "olist_customers_dataset.csv": "customers",
+    "olist_geolocation_dataset.csv": "geolocation",
+    "olist_order_items_dataset.csv": "order_items",
+    "olist_order_payments_dataset.csv": "order_payments",
+    "olist_order_reviews_dataset.csv": "order_reviews",
+    "olist_orders_dataset.csv": "orders",
+    "olist_products_dataset.csv": "products",
+    "olist_sellers_dataset.csv": "sellers",
+    "product_category_name_translation.csv": "category_translation",
+}
+
+
 STORAGE_OPTIONS = {
     "AWS_ENDPOINT_URL": f"http://{ENDPOINT}",
     "AWS_ACCESS_KEY_ID": os.environ["MINIO_ROOT_USER"],
@@ -71,13 +85,46 @@ def csv_to_bronze(filename, table_name):
     print(f"Nombre de lignes : {len(df)}")
 
 
+
 if __name__ == "__main__":
 
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Conversion des CSV Olist en tables Bronze Delta"
+    )
 
-    parser.add_argument("--file", required=True)
-    parser.add_argument("--table", required=True)
+    parser.add_argument(
+        "--file",
+        help="Nom du fichier CSV à convertir"
+    )
+
+    parser.add_argument(
+        "--table",
+        help="Nom de la table Bronze"
+    )
+
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Convertir les 9 fichiers CSV"
+    )
 
     args = parser.parse_args()
 
-    csv_to_bronze(args.file, args.table)
+    if args.all:
+        # Conversion automatique des 9 fichiers
+        for filename, table_name in TABLE_MAPPING.items():
+            print(f"\nConversion : {filename} -> {table_name}")
+
+            csv_to_bronze(filename, table_name)
+
+        print("\nLes 9 tables Bronze ont été créées.")
+
+    elif args.file and args.table:
+        # Conversion d'un seul fichier
+        csv_to_bronze(args.file, args.table)
+
+    else:
+        parser.error(
+            "Utilise --all ou --file et --table."
+        )
+
