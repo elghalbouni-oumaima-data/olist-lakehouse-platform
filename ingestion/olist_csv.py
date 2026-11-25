@@ -90,7 +90,12 @@ def ingest_olist():
                 # 1. Extraire le CSV vers le dossier temporaire
                 archive.extract(csv_files[filename], tmp)
                 csv_path = Path(tmp) / csv_files[filename]
-
+                s3.put_object(
+                   Bucket=BUCKET,
+                   Key=f"landing/{filename}",
+                   Body=csv_path.read_bytes()
+                )
+                print(f"CSV Landing créé : landing/{filename}")
                 # 2. Lire le CSV avec Pandas (dtype=str pour éviter les erreurs de typage)
                 df = pd.read_csv(csv_path, dtype=str)
 
