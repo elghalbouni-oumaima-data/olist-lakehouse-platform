@@ -23,7 +23,9 @@ cleaned_and_casted AS (
         
         -- Get the full state name from the seed. 
         -- Fallback to 'unknown' if the code is not found in the seed.
-        COALESCE(TRIM(st.nome), 'unknown') AS state_name
+        COALESCE(TRIM(st.nome), 'unknown') AS state_name,
+        s._ingested_at,
+        s._source_file
         
     FROM raw_sellers s
     LEFT JOIN states st

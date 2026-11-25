@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
+from datetime import datetime, timezone  # <-- ADDED THIS IMPORT
 
 import boto3
 from botocore.config import Config
@@ -12,7 +13,7 @@ from deltalake import write_deltalake
 # Configuration
 DATASET = "olistbr/brazilian-ecommerce"
 BUCKET = "lakehouse"
-PREFIX = "raw/" # Changed from landing/ to raw/
+PREFIX = "bronze/"
 
 # Map CSV files to clean table names for the Lakehouse
 TABLE_MAPPING = {
@@ -99,15 +100,22 @@ def ingest_olist():
                 # 2. Lire le CSV avec Pandas (dtype=str pour éviter les erreurs de typage)
                 df = pd.read_csv(csv_path, dtype=str)
 
-                # 3. Définir l'emplacement de la table Delta dans MinIO
-                # Ex: s3://lakehouse/raw/orders
+                # ==========================================
+                # 3. AJOUT DES COLONNES DE TRAÇABILITÉ (LINEAGE)
+                # ==========================================
+                df["_ingested_at"] = datetime.now(timezone.utc)
+                df["_source_file"] = filename
+                # ==========================================
+
+                # 4. Définir l'emplacement de la table Delta dans MinIO
                 delta_table_path = f"s3://{BUCKET}/{PREFIX}{table_name}"
 
-                # 4. Écrire en tant que table Delta
+                # 5. Écrire en tant que table Delta
                 write_deltalake(
                     delta_table_path,
                     df,
                     mode="overwrite",
+                    schema_mode="overwrite",
                     storage_options=storage_options
                 )
                 print(f"✅ Table Delta créée : {delta_table_path}")

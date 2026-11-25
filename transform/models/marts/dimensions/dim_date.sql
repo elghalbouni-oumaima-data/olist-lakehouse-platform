@@ -1,4 +1,3 @@
-
 WITH dates AS (
     SELECT
         CAST(order_purchase_timestamp AS DATE) AS order_date

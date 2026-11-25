@@ -1,12 +1,9 @@
-
 version: 2
 
 models:
-
-  # ==================================
-  # INTERMEDIATE - OUMAIMA
-  # ==================================
-
+  # ======================================
+  # ORDERS
+  # ======================================
   - name: int_orders
     description: "Enriched orders with calculated delivery times and SLA flags."
     columns:
@@ -14,64 +11,67 @@ models:
         data_tests:
           - unique
           - not_null
-
       - name: is_late_delivery
         data_tests:
           - not_null
-
       - name: has_delivery_anomaly
-        description: "True if a delivered order is missing a critical timestamp."
+        description: "True if the order is marked delivered but is missing a critical lifecycle timestamp."
         data_tests:
           - not_null
 
-  - name: int_order_reviews
-    description: "One row per order, aggregating multiple reviews."
+  # ======================================
+  # REVIEWS
+  # ======================================
+  - name: int_order_reviews_aggregated # (Make sure this matches your .sql file name!)
+    description: "One row per order, aggregating multiple reviews into a single record."
     columns:
       - name: order_id
         data_tests:
           - unique
           - not_null
-
+      - name: latest_review_id
+        data_tests:
+          - unique
+          - not_null
+          
+  # ======================================
+  # SELLERS
+  # ======================================
   - name: int_sellers
-    description: "Sellers enriched with Brazilian regional groupings."
+    description: "Sellers enriched with regional groupings for BI aggregation."
     columns:
       - name: seller_id
         data_tests:
           - unique
           - not_null
-
       - name: state_region
+        description: "Brazilian geographic region (e.g., Southeast, South)."
         data_tests:
           - not_null
           - accepted_values:
-              arguments:
-                values:
-                  - Southeast
-                  - South
-                  - Northeast
-                  - Central-West
-                  - North
-                  - unknown
+              values: ['Southeast', 'South', 'Northeast', 'Central-West', 'North', 'unknown']
 
+  # ======================================
+  # PRODUCTS
+  # ======================================
   - name: int_products
-    description: "Products enriched with categories and calculated volume."
+    description: "Products enriched with English translations, volume calculations, and long-tail grouping."
     columns:
       - name: product_id
         data_tests:
           - unique
           - not_null
-
       - name: category_grouped
+        description: "Top 15 categories by volume, with the rest grouped as 'Other / Niche'."
         data_tests:
           - not_null
-
       - name: volume_cm3
-        description: "Calculated volume. Null values are allowed."
-
-  # ==================================
-  # INTERMEDIATE - SALMA
-  # ==================================
-
+        description: "Calculated volume of the product (Length * Height * Width)."
+        # Note: We don't test for not_null here because some products have missing dimensions
+        
+  # ======================================
+  # SALMA'S AGGREGATED MODELS
+  # ======================================
   - name: int_order_items_aggregated
     description: "Montants et articles agrégés par commande."
     columns:

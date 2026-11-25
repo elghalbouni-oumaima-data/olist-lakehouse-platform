@@ -1,38 +1,29 @@
-
 WITH raw_products AS (
-    SELECT *
-    FROM delta_scan('s3://lakehouse/bronze/products')
+    -- Read directly from the Delta table in MinIO!
+    SELECT * FROM delta_scan('s3://lakehouse/bronze/products')
 ),
 
 renamed_and_casted AS (
     SELECT
         product_id,
-
-        COALESCE(
-            NULLIF(TRIM(product_category_name), ''),
-            'unknown'
-        ) AS category_name,
-
-        TRY_CAST(NULLIF(TRIM(product_name_lenght::VARCHAR), '') AS INTEGER)
-            AS name_length,
-
-        TRY_CAST(NULLIF(TRIM(product_description_lenght::VARCHAR), '') AS INTEGER)
-            AS description_length,
-
-        TRY_CAST(NULLIF(TRIM(product_photos_qty::VARCHAR), '') AS INTEGER)
-            AS photo_count,
-
-        TRY_CAST(NULLIF(TRIM(product_weight_g::VARCHAR), '') AS INTEGER)
-            AS weight_g,
-
-        TRY_CAST(NULLIF(TRIM(product_length_cm::VARCHAR), '') AS INTEGER)
-            AS length_cm,
-
-        TRY_CAST(NULLIF(TRIM(product_height_cm::VARCHAR), '') AS INTEGER)
-            AS height_cm,
-
-        TRY_CAST(NULLIF(TRIM(product_width_cm::VARCHAR), '') AS INTEGER)
-            AS width_cm
+        
+        -- Handle missing categories
+        COALESCE(product_category_name, 'unknown') AS category_name,
+        
+        -- Fix the famous Olist typos
+        CAST(product_name_lenght AS INTEGER) AS name_length,
+        CAST(product_description_lenght AS INTEGER) AS description_length,
+        
+        -- Cast to integer (handling the float issue )
+        CAST(product_photos_qty AS INTEGER) AS photo_count,
+        
+        -- Cast dimensions and weight
+        CAST(product_weight_g AS INTEGER) AS weight_g,
+        CAST(product_length_cm AS INTEGER) AS length_cm,
+        CAST(product_height_cm AS INTEGER) AS height_cm,
+        CAST(product_width_cm AS INTEGER) AS width_cm,
+        _ingested_at,
+        _source_file
 
     FROM raw_products
 )
