@@ -13,7 +13,7 @@ SELECT
     order_delivered_customer_date,
     order_estimated_delivery_date,
     
-    -- Delivery Metrics (Already calculated in your int_orders_enriched)
+    -- Delivery Metrics 
     actual_delivery_days,
     estimated_delivery_days,
     delivery_delay_days,

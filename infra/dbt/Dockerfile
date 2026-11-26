@@ -18,4 +18,6 @@ RUN pip install --no-cache-dir \
     sqlalchemy \
     psycopg2-binary
 
+    
+
 CMD ["sleep", "infinity"]
