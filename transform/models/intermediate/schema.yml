@@ -4,7 +4,7 @@ models:
   # ======================================
   # ORDERS
   # ======================================
-  - name: int_orders_enriched # (Make sure this matches your .sql file name!)
+  - name: int_orders
     description: "Enriched orders with calculated delivery times and SLA flags."
     columns:
       - name: order_id
