@@ -17,7 +17,7 @@ SELECT
     MIN(score) AS lowest_score,
     MAX(score) AS highest_score,
     ARG_MAX(review_id, answer_timestamp) AS latest_review_id,
-    MAX(creation_date) AS last_review_date
+    MAX(creation_date) AS last_review_date,
     -- Create a sentiment category for Power BI
     -- CASE 
     --     WHEN score >= 4 THEN 'Positive'

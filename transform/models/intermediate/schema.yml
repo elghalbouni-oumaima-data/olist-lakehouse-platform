@@ -79,6 +79,7 @@ models:
         data_tests:
           - unique
           - not_null
+
       - name: total_order_amount
         data_tests:
           - not_null
@@ -90,6 +91,7 @@ models:
         data_tests:
           - unique
           - not_null
+
       - name: total_payment_amount
         data_tests:
           - not_null
@@ -101,9 +103,11 @@ models:
         data_tests:
           - unique
           - not_null
+
       - name: latitude
         data_tests:
           - not_null
+
       - name: longitude
         data_tests:
           - not_null
