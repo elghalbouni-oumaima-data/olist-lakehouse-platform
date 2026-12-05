@@ -15,13 +15,13 @@ renamed_and_casted AS (
         CAST(product_description_lenght AS INTEGER) AS description_length,
         
         -- Cast to integer (handling the float issue )
-        CAST(product_photos_qty AS INTEGER) AS photo_count,
+        TRY_CAST(NULLIF(product_photos_qty, '') AS INTEGER) AS photo_count,
         
         -- Cast dimensions and weight
-        CAST(product_weight_g AS INTEGER) AS weight_g,
-        CAST(product_length_cm AS INTEGER) AS length_cm,
-        CAST(product_height_cm AS INTEGER) AS height_cm,
-        CAST(product_width_cm AS INTEGER) AS width_cm,
+        TRY_CAST(NULLIF(product_weight_g, '') AS INTEGER) AS weight_g,
+        TRY_CAST(NULLIF(product_length_cm, '') AS INTEGER) AS length_cm,
+        TRY_CAST(NULLIF(product_height_cm, '') AS INTEGER) AS height_cm,
+        TRY_CAST(NULLIF(product_width_cm, '') AS INTEGER) AS width_cm,
         _ingested_at,
         _source_file
 
