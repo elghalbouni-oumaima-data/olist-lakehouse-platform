@@ -4,6 +4,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 from datetime import datetime, timezone  # <-- ADDED THIS IMPORT
+import kaggle
 
 import boto3
 from botocore.config import Config
@@ -61,10 +62,7 @@ def ingest_olist():
     with tempfile.TemporaryDirectory() as tmp:
         print("Téléchargement du dataset depuis Kaggle...")
 
-        subprocess.run(
-            ["kaggle", "datasets", "download", "-d", DATASET, "-p", tmp],
-            check=True,
-        )
+        kaggle.api.dataset_download_files(DATASET, path=tmp, unzip=False)
 
         archives = list(Path(tmp).glob("*.zip"))
         if len(archives) != 1:

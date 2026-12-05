@@ -3,7 +3,10 @@ from datetime import datetime, timedelta
 
 from airflow import DAG
 from airflow.providers.standard.operators.bash import BashOperator
+import os
 
+# Récupère le chemin (avec une valeur par défaut si la variable n'existe pas)
+DBT_PATH = os.getenv("DBT_EXECUTABLE_PATH", "/home/airflow/.local/bin/dbt")
 
 with DAG(
     dag_id="olist_lakehouse_pipeline",
@@ -40,7 +43,7 @@ with DAG(
         task_id="dbt_transformations",
         bash_command=(
             "cd /opt/project/transform && "
-            "/home/airflow/dbt-venv/bin/dbt run "
+            f"{DBT_PATH} run "
             "--select +marts --profiles-dir . "
             "--log-path /tmp/dbt_airflow_logs "
             "--target-path /tmp/dbt_airflow_target"
@@ -52,7 +55,7 @@ with DAG(
         task_id="dbt_tests",
         bash_command=(
             "cd /opt/project/transform && "
-            "/home/airflow/dbt-venv/bin/dbt test "
+            f"{DBT_PATH} test "
             "--select +marts --profiles-dir . "
             "--log-path /tmp/dbt_airflow_logs "
             "--target-path /tmp/dbt_airflow_target"
@@ -64,7 +67,7 @@ with DAG(
         task_id="publish_gold_supabase",
         bash_command=(
             "GOLD_TARGET=supabase "
-            "python /opt/project/transform/scripts/"
+            "python /opt/project/serving/scripts/"
             "publish_gold_postgres.py"
         ),
     )

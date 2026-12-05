@@ -12,11 +12,11 @@ cleaned_and_casted AS (
         COALESCE(TRIM(order_status), 'unknown') AS order_status,
         
         -- Cast to TIMESTAMP (not DATE) to preserve time-of-day granularity
-        CAST(order_purchase_timestamp AS TIMESTAMP) AS order_purchase_timestamp,
-        CAST(order_approved_at AS TIMESTAMP) AS order_approved_at,
-        CAST(order_delivered_carrier_date AS TIMESTAMP) AS order_delivered_carrier_date,
-        CAST(order_delivered_customer_date AS TIMESTAMP) AS order_delivered_customer_date,
-        CAST(order_estimated_delivery_date AS TIMESTAMP) AS order_estimated_delivery_date,
+        TRY_CAST(NULLIF(order_purchase_timestamp, '') AS TIMESTAMP) AS order_purchase_timestamp,
+        TRY_CAST(NULLIF(order_delivered_carrier_date, '') AS TIMESTAMP) AS order_delivered_carrier_date,
+        TRY_CAST(NULLIF(order_delivered_customer_date, '') AS TIMESTAMP) AS order_delivered_customer_date,
+        TRY_CAST(NULLIF(order_estimated_delivery_date, '') AS TIMESTAMP) AS order_estimated_delivery_date,
+        TRY_CAST(NULLIF(order_approved_at, '') AS TIMESTAMP) AS order_approved_at,
         _ingested_at,
         _source_file
         
