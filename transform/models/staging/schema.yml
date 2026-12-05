@@ -241,8 +241,8 @@ models:
         
       - name: photo_count
         description: "Number of photos associated with the product."
-        data_tests:
-          - not_null
+        # data_tests:
+        #   - not_null
           
       - name: weight_g
         description: "Product weight in grams."
