@@ -67,7 +67,7 @@ with DAG(
         task_id="publish_gold_supabase",
         bash_command=(
             "GOLD_TARGET=supabase "
-            "python /opt/project/serving/scripts/"
+            "python /opt/project/serving/"
             "publish_gold_postgres.py"
         ),
     )
