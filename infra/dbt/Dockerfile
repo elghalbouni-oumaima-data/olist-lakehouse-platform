@@ -1,4 +1,3 @@
-
 FROM python:3.11-slim
 
 RUN apt-get update && \
@@ -8,8 +7,8 @@ RUN apt-get update && \
 WORKDIR /app
 
 RUN pip install --no-cache-dir \
-    dbt-core \
-    dbt-duckdb \
+    "dbt-core==1.8.7" \
+    "dbt-duckdb==1.10.0" \
     duckdb \
     pandas \
     pyarrow \
@@ -17,7 +16,5 @@ RUN pip install --no-cache-dir \
     deltalake \
     sqlalchemy \
     psycopg2-binary
-
-    
 
 CMD ["sleep", "infinity"]
