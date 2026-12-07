@@ -260,3 +260,5 @@ make dbt-run  # cd transform && dbt run && dbt test
 - **SSL Mode:** `require`
 
 *(If the native PostgreSQL connector fails, use the ODBC driver method as documented in `docs/grafana_setup.md`.)*
+
+docker exec -it olist-lakehouse-airflow-api-server-1 cat /opt/airflow/logs/simple_auth_passwords.json
